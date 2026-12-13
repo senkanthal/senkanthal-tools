@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreIssues": {
+    "apps/office-addin/src/components/ui/**": ["exports"]
+  }
+}

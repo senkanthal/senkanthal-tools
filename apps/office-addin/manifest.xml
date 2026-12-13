@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xsi:type="TaskPaneApp">
+  <Id>e775e609-9055-4393-a555-c5dc893477ae</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Senkanthal</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Senkanthal Tools"/>
+  <Description DefaultValue="Convert Tamil legacy encodings and type Tamil from Tanglish in Word."/>
+  <IconUrl DefaultValue="https://localhost:3000/icons/senkanthal-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://localhost:3000/icons/senkanthal-64.png"/>
+  <SupportUrl DefaultValue="https://senkanthal.org/"/>
+  <Hosts><Host Name="Document"/></Hosts>
+  <DefaultSettings><SourceLocation DefaultValue="https://localhost:3000/index.html"/></DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <DesktopFormFactor>
+          <FunctionFile resid="Commands.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <CustomTab id="Senkanthal.Tab">
+              <Group id="Senkanthal.Tools">
+                <Label resid="Tools.Label"/>
+                <Icon><bt:Image size="16" resid="Icon16"/><bt:Image size="32" resid="Icon32"/><bt:Image size="80" resid="Icon80"/></Icon>
+                <Control xsi:type="Button" id="Senkanthal.Input">
+                  <Label resid="Input.Label"/>
+                  <Supertip><Title resid="Input.Label"/><Description resid="Input.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon16"/><bt:Image size="32" resid="Icon32"/><bt:Image size="80" resid="Icon80"/></Icon>
+                  <Action xsi:type="ShowTaskpane"><TaskpaneId>Senkanthal.Input.Pane</TaskpaneId><SourceLocation resid="Input.Url"/></Action>
+                </Control>
+                <Control xsi:type="Button" id="Senkanthal.Converter">
+                  <Label resid="Converter.Label"/>
+                  <Supertip><Title resid="Converter.Label"/><Description resid="Converter.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon16"/><bt:Image size="32" resid="Icon32"/><bt:Image size="80" resid="Icon80"/></Icon>
+                  <Action xsi:type="ShowTaskpane"><TaskpaneId>Senkanthal.Converter.Pane</TaskpaneId><SourceLocation resid="Converter.Url"/></Action>
+                </Control>
+              </Group>
+              <Label resid="Tab.Label"/>
+            </CustomTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon16" DefaultValue="https://localhost:3000/icons/senkanthal-16.png"/>
+        <bt:Image id="Icon32" DefaultValue="https://localhost:3000/icons/senkanthal-32.png"/>
+        <bt:Image id="Icon80" DefaultValue="https://localhost:3000/icons/senkanthal-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Commands.Url" DefaultValue="https://localhost:3000/commands.html"/>
+        <bt:Url id="Input.Url" DefaultValue="https://localhost:3000/index.html?tool=input"/>
+        <bt:Url id="Converter.Url" DefaultValue="https://localhost:3000/index.html?tool=converter"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="Tab.Label" DefaultValue="Senkanthal"/>
+        <bt:String id="Tools.Label" DefaultValue="Tamil tools"/>
+        <bt:String id="Input.Label" DefaultValue="Tamil Input"/>
+        <bt:String id="Converter.Label" DefaultValue="Font Converter"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="Input.Tip" DefaultValue="Compose Tamil from Tanglish and insert it in Word."/>
+        <bt:String id="Converter.Tip" DefaultValue="Preview and convert Tamil text between encodings."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

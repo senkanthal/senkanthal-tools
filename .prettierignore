@@ -1,0 +1,10 @@
+bun.lock
+/.agents/
+/.husky/_/
+**/dist/
+**/vendor/translit.js
+**/lekhani/
+**/assets/tamil/
+LICENSE
+**/LICENSE
+**/NOTICE

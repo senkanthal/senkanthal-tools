@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["DOM", "DOM.Iterable", "ES2023"],
+    "jsx": "react-jsx",
+    "paths": { "@/*": ["./src/*"] },
+    "types": ["office-js", "vite/client", "node", "bun"]
+  },
+  "include": ["src", "tests", "tooling", "vite.config.ts"]
+}

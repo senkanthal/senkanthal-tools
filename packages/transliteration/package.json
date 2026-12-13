@@ -1,0 +1,14 @@
+{
+  "name": "@senkanthal/transliteration",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./assets/*": "./assets/*",
+    "./LICENSE": "./LICENSE",
+    "./NOTICE": "./NOTICE"
+  },
+  "imports": {
+    "#vendor/translit": "./src/vendor/translit.js"
+  }
+}
