@@ -27,12 +27,33 @@ function getRange(context: Word.RequestContext, scope: Scope) {
 }
 
 export const wordHost: OfficeHost = {
-  read(scope) {
+  onSelectionChange(handler) {
+    const document = Office.context.document;
+    const event = Office.EventType?.DocumentSelectionChanged;
+    if (!document?.addHandlerAsync || event === undefined) return () => {};
+    let disposed = false;
+    let registered = false;
+    const remove = () => document.removeHandlerAsync(event, { handler });
+    document.addHandlerAsync(event, handler, (result) => {
+      registered = result.status === Office.AsyncResultStatus.Succeeded;
+      if (registered && disposed) remove();
+    });
+    return () => {
+      disposed = true;
+      if (registered) remove();
+    };
+  },
+  read(scope, allowEmpty = false) {
     return serial(async () => {
       await release();
       return Word.run(async (context) => {
         const range = getRange(context, scope);
         range.load('text');
+        await context.sync();
+        if (!range.text.trim()) {
+          if (!allowEmpty) throw new Error('Select some text in Word first.');
+          return { id: 0, text: range.text, xml: '' };
+        }
         const xml = range.getOoxml();
         const parentControl = range.parentContentControlOrNullObject;
         const parent = range.parentBody;
@@ -46,8 +67,6 @@ export const wordHost: OfficeHost = {
             'Select text in the main document body outside tables and content controls.'
           );
         }
-        if (!range.text.trim())
-          throw new Error('Select some text in Word first.');
         range.track();
         await context.sync();
         const id = ++nextId;

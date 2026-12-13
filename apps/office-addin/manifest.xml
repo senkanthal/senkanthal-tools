@@ -4,7 +4,7 @@
            xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
            xsi:type="TaskPaneApp">
   <Id>e775e609-9055-4393-a555-c5dc893477ae</Id>
-  <Version>1.0.0.0</Version>
+  <Version>1.1.0.2</Version>
   <ProviderName>Senkanthal</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Senkanthal Tools"/>
@@ -28,14 +28,20 @@
                 <Control xsi:type="Button" id="Senkanthal.Input">
                   <Label resid="Input.Label"/>
                   <Supertip><Title resid="Input.Label"/><Description resid="Input.Tip"/></Supertip>
-                  <Icon><bt:Image size="16" resid="Icon16"/><bt:Image size="32" resid="Icon32"/><bt:Image size="80" resid="Icon80"/></Icon>
-                  <Action xsi:type="ShowTaskpane"><TaskpaneId>Senkanthal.Input.Pane</TaskpaneId><SourceLocation resid="Input.Url"/></Action>
+                  <Icon><bt:Image size="16" resid="Input.Icon16"/><bt:Image size="32" resid="Input.Icon32"/><bt:Image size="80" resid="Input.Icon80"/></Icon>
+                  <Action xsi:type="ShowTaskpane"><TaskpaneId>Senkanthal.Input.Pane</TaskpaneId><SourceLocation resid="Input.Url"/><Title resid="Input.Label"/></Action>
                 </Control>
                 <Control xsi:type="Button" id="Senkanthal.Converter">
                   <Label resid="Converter.Label"/>
                   <Supertip><Title resid="Converter.Label"/><Description resid="Converter.Tip"/></Supertip>
-                  <Icon><bt:Image size="16" resid="Icon16"/><bt:Image size="32" resid="Icon32"/><bt:Image size="80" resid="Icon80"/></Icon>
-                  <Action xsi:type="ShowTaskpane"><TaskpaneId>Senkanthal.Converter.Pane</TaskpaneId><SourceLocation resid="Converter.Url"/></Action>
+                  <Icon><bt:Image size="16" resid="Converter.Icon16"/><bt:Image size="32" resid="Converter.Icon32"/><bt:Image size="80" resid="Converter.Icon80"/></Icon>
+                  <Action xsi:type="ShowTaskpane"><TaskpaneId>Senkanthal.Converter.Pane</TaskpaneId><SourceLocation resid="Converter.Url"/><Title resid="Converter.Label"/></Action>
+                </Control>
+                <Control xsi:type="Button" id="Senkanthal.Settings">
+                  <Label resid="Settings.Label"/>
+                  <Supertip><Title resid="Settings.Label"/><Description resid="Settings.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Settings.Icon16"/><bt:Image size="32" resid="Settings.Icon32"/><bt:Image size="80" resid="Settings.Icon80"/></Icon>
+                  <Action xsi:type="ShowTaskpane"><TaskpaneId>Senkanthal.Settings.Pane</TaskpaneId><SourceLocation resid="Settings.Url"/><Title resid="Settings.Label"/></Action>
                 </Control>
               </Group>
               <Label resid="Tab.Label"/>
@@ -49,21 +55,33 @@
         <bt:Image id="Icon16" DefaultValue="https://localhost:3000/icons/senkanthal-16.png"/>
         <bt:Image id="Icon32" DefaultValue="https://localhost:3000/icons/senkanthal-32.png"/>
         <bt:Image id="Icon80" DefaultValue="https://localhost:3000/icons/senkanthal-80.png"/>
+        <bt:Image id="Input.Icon16" DefaultValue="https://localhost:3000/icons/tamil-input-16.png"/>
+        <bt:Image id="Input.Icon32" DefaultValue="https://localhost:3000/icons/tamil-input-32.png"/>
+        <bt:Image id="Input.Icon80" DefaultValue="https://localhost:3000/icons/tamil-input-80.png"/>
+        <bt:Image id="Converter.Icon16" DefaultValue="https://localhost:3000/icons/magic-converter-16.png"/>
+        <bt:Image id="Converter.Icon32" DefaultValue="https://localhost:3000/icons/magic-converter-32.png"/>
+        <bt:Image id="Converter.Icon80" DefaultValue="https://localhost:3000/icons/magic-converter-80.png"/>
+        <bt:Image id="Settings.Icon16" DefaultValue="https://localhost:3000/icons/settings-16.png"/>
+        <bt:Image id="Settings.Icon32" DefaultValue="https://localhost:3000/icons/settings-32.png"/>
+        <bt:Image id="Settings.Icon80" DefaultValue="https://localhost:3000/icons/settings-80.png"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Commands.Url" DefaultValue="https://localhost:3000/commands.html"/>
         <bt:Url id="Input.Url" DefaultValue="https://localhost:3000/index.html?tool=input"/>
         <bt:Url id="Converter.Url" DefaultValue="https://localhost:3000/index.html?tool=converter"/>
+        <bt:Url id="Settings.Url" DefaultValue="https://localhost:3000/index.html?tool=settings"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Tab.Label" DefaultValue="Senkanthal"/>
         <bt:String id="Tools.Label" DefaultValue="Tamil tools"/>
         <bt:String id="Input.Label" DefaultValue="Tamil Input"/>
-        <bt:String id="Converter.Label" DefaultValue="Font Converter"/>
+        <bt:String id="Converter.Label" DefaultValue="Magic Converter"/>
+        <bt:String id="Settings.Label" DefaultValue="Settings"/>
       </bt:ShortStrings>
       <bt:LongStrings>
         <bt:String id="Input.Tip" DefaultValue="Compose Tamil from Tanglish and insert it in Word."/>
         <bt:String id="Converter.Tip" DefaultValue="Preview and convert Tamil text between encodings."/>
+        <bt:String id="Settings.Tip" DefaultValue="Change the Senkanthal task pane appearance."/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

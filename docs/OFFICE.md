@@ -10,9 +10,9 @@ Start the local HTTPS server using the [README](../README.md).
 
 ## Host checks
 
-Use a disposable document. Confirm both ribbon commands, theme switching, and keyboard use in a narrow pane. Convert `jkpo;` to `தமிழ்` in single and equally formatted split runs, then check nearby text, formatting, and Undo. Test a confirmed plain-body write, and verify that protected or unsupported content and a moved selection block a write. Compose and insert `enna seikiraai`, then try loading Roman text from a selection.
+Use a disposable document. Confirm that Tamil Input, Magic Converter, and Settings open their respective panes. Try both appearances and navigate the controls with the keyboard. Convert Bamini-formatted `jkpo;` to `தமிழ்` across a formatting boundary, next to Latin text and existing Unicode Tamil. Inspect the resulting run fonts and formatting, then try Undo. Repeat with a selected range and a confirmed document-body write. Check that a moved selection or changed text blocks the stale preview. Compose and insert `enna seikiraai`, then load Roman text from a selection.
 
-Windows desktop has been exercised in Word. macOS, Word on the web, and mobile still need host verification. See [verification](VERIFICATION.md) for the checks completed.
+See [verification](VERIFICATION.md) for host and automated checks completed. Existing development sessions can retain old command icons after a manifest update. [Microsoft Office cache guidance](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/clear-cache)
 
 ## Release
 

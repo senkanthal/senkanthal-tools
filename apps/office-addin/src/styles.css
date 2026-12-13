@@ -36,9 +36,6 @@
 }
 
 :root {
-  color-scheme: light;
-  --background: oklch(0.985 0.003 20);
-  --foreground: oklch(0.23 0.018 20);
   --card: oklch(1 0 0);
   --primary: oklch(0.44 0.145 19);
   --primary-foreground: oklch(0.99 0.004 20);
@@ -53,9 +50,6 @@
 }
 
 .dark {
-  color-scheme: dark;
-  --background: oklch(0.193 0.013 20);
-  --foreground: oklch(0.954 0.007 20);
   --card: oklch(0.229 0.015 20);
   --primary: oklch(0.79 0.103 17);
   --primary-foreground: oklch(0.241 0.048 17);
@@ -77,5 +71,42 @@
   body {
     @apply bg-background font-sans text-foreground;
     font-synthesis: none;
+  }
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+@media (forced-colors: none) {
+  html,
+  textarea {
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted-foreground) var(--background);
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    html,
+    textarea {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+
+    html::-webkit-scrollbar,
+    textarea::-webkit-scrollbar {
+      width: calc(var(--spacing) * 1.25);
+      height: calc(var(--spacing) * 1.25);
+    }
+
+    html::-webkit-scrollbar-track,
+    textarea::-webkit-scrollbar-track {
+      background: var(--background);
+    }
+
+    html::-webkit-scrollbar-thumb,
+    textarea::-webkit-scrollbar-thumb {
+      border-radius: var(--radius-md);
+      background: var(--muted-foreground);
+    }
   }
 }

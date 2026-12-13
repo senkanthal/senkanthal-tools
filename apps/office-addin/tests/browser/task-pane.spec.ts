@@ -61,8 +61,8 @@ test('opens the requested module and converts in a desktop dark pane', async ({
   await page.goto('/?tool=converter');
   await expect(page.locator('html')).toHaveClass(/\bdark\b/);
   await expect(
-    page.getByRole('tab', { name: 'Font Converter' })
-  ).toHaveAttribute('aria-selected', 'true');
+    page.getByRole('heading', { name: 'Magic Converter' })
+  ).toBeVisible();
   await expect(page.getByRole('main')).toHaveCSS('max-width', '680px');
   await expect(page.getByRole('banner')).toHaveCSS('border-top-width', '0px');
   await expect(page.getByRole('banner')).toHaveCSS(
@@ -121,6 +121,24 @@ test('opens the requested module and converts in a desktop dark pane', async ({
   await expect(page.locator('html')).toHaveClass(/\bdark\b/);
 });
 
+test('shows a different header icon for each ribbon pane', async ({ page }) => {
+  for (const [pane, title, icon] of [
+    ['input', 'Tamil Input', 'tamil-input'],
+    ['converter', 'Magic Converter', 'magic-converter'],
+    ['settings', 'Settings', 'settings'],
+  ]) {
+    await page.goto('/?tool=' + pane);
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    const image = page.getByRole('banner').locator('img');
+    await expect(image).toHaveAttribute('src', './icons/' + icon + '-32.png');
+    await expect
+      .poll(() =>
+        image.evaluate((element: HTMLImageElement) => element.naturalWidth)
+      )
+      .toBe(32);
+  }
+});
+
 test('reports failed asset loading and retries successfully', async ({
   page,
 }) => {
@@ -133,4 +151,43 @@ test('reports failed asset loading and retries successfully', async ({
   await expect(
     page.getByRole('textbox', { name: 'Composed text' })
   ).toHaveValue('என்ன');
+});
+
+test('paints the pane theme before Office.js and hands off to the live Word theme', async ({
+  page,
+}) => {
+  const officeScript = 'https://appsforoffice.microsoft.com/**/office.js';
+  await page.unroute(officeScript);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.addInitScript(() => {
+    localStorage.setItem('senkanthal-office-theme', 'dark');
+  });
+  let releaseOffice!: () => void;
+  const officePaused = new Promise<void>((resolve) => {
+    releaseOffice = resolve;
+  });
+  await page.route(officeScript, async (route) => {
+    await officePaused;
+    await route.fulfill({
+      contentType: 'application/javascript',
+      body: 'window.Office = {onReady: async () => ({host:"Word"}), HostType:{Word:"Word"}, context:{officeTheme:{isDarkTheme:false}}};',
+    });
+  });
+  const html = page.locator('html');
+  await page.goto('/?tool=settings', { waitUntil: 'commit' });
+  try {
+    await expect(html).toHaveClass(/\bdark\b/);
+    await expect(html).toHaveCSS('color-scheme', 'dark');
+    await expect(html).toHaveCSS('background-color', 'oklch(0.193 0.013 20)');
+    await expect(html).toHaveAttribute('data-starting', '');
+    await expect(page.getByRole('main')).toHaveCount(0);
+  } finally {
+    releaseOffice();
+  }
+  await expect(page.getByText('System follows the Office theme')).toBeVisible();
+  await expect(html).toHaveCSS('color-scheme', 'light');
+  await expect(html).not.toHaveAttribute('data-starting', '');
+  expect(
+    await page.evaluate(() => localStorage.getItem('senkanthal-office-theme'))
+  ).toBe('light');
 });

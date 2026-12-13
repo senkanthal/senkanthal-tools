@@ -33,7 +33,7 @@ test('cold-starts both tools with every non-local request blocked', async ({
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe('என்ன செய்கிறாய்');
 
-  await page.getByRole('tab', { name: 'Font Converter' }).click();
+  await page.getByRole('tab', { name: 'Magic Converter' }).click();
   await page.getByRole('textbox', { name: 'Source text' }).fill('jkpo;');
   await expect(
     page.getByRole('textbox', { name: 'Conversion preview' })

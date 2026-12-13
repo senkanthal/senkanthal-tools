@@ -3,7 +3,8 @@ export type Scope = 'selection' | 'document';
 type Snapshot = { id: number; text: string; xml: string };
 
 export interface OfficeHost {
-  read(scope: Scope): Promise<Snapshot>;
+  onSelectionChange(handler: () => void): () => void;
+  read(scope: Scope, allowEmpty?: boolean): Promise<Snapshot>;
   replace(scope: Scope, expected: Snapshot, xml: string): Promise<void>;
   insert(text: string): Promise<void>;
 }

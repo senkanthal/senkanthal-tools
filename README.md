@@ -12,7 +12,7 @@ bun run certs
 bun --bun run dev
 ```
 
-In another terminal, run `bun run word:start`. Open **Tamil Input** or **Font Converter** on the **Senkanthal** ribbon. Use `bun run word:stop` to remove the sideload registration.
+In another terminal, run `bun run word:start`. Open **Tamil Input**, **Magic Converter**, or **Settings** on the **Senkanthal** ribbon. Use `bun run word:stop` to remove the sideload registration.
 
 ## Use offline
 
@@ -26,7 +26,7 @@ Open [Senkanthal Tools Offline](http://127.0.0.1:3002/). The built files and Bun
 ## Shortcuts
 
 - **Tamil Input** uses Alt+↑/↓ to highlight a candidate and Alt+Enter to select it. Ctrl+Enter or Command+Enter inserts the result when Word is connected.
-- **Font Converter** previews the selected encoding pair before writing to Word. Select legacy Tamil separately where its character codes overlap English.
+- **Magic Converter** analyzes selected text or the document body, previews eligible conversions, and reports the result. For incorrectly formatted legacy Tamil, select that passage and explicitly override font detection. The offline pane converts pasted text using a selected encoding pair.
 - **Appearance** offers System, Light, and Dark in both modes.
 
 ## Checks

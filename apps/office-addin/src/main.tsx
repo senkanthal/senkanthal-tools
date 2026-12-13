@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { PaneSkeleton } from '@/components/pane-skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Select,
@@ -16,13 +17,27 @@ import { getOfficeHost, type OfficeHost } from '@/office/office-host';
 
 import '@/styles.css';
 
-const FontConverter = lazy(() =>
+const PasteConverter = lazy(() =>
   import('@/features/font-converter/font-converter').then(
-    ({ FontConverter }) => ({
-      default: FontConverter,
+    ({ PasteConverter }) => ({
+      default: PasteConverter,
     })
   )
 );
+
+const MagicConverter = lazy(() =>
+  import('@/features/font-converter/magic-converter').then(
+    ({ MagicConverter }) => ({
+      default: MagicConverter,
+    })
+  )
+);
+
+const panes = {
+  input: { title: 'Tamil Input', icon: 'tamil-input' },
+  converter: { title: 'Magic Converter', icon: 'magic-converter' },
+  settings: { title: 'Settings', icon: 'settings' },
+};
 
 const appearanceItems = [
   { label: 'System', value: 'system' },
@@ -31,25 +46,23 @@ const appearanceItems = [
 ] as const;
 type Appearance = (typeof appearanceItems)[number]['value'];
 const appearanceKey = 'senkanthal-appearance';
+const officeThemeKey = 'senkanthal-office-theme';
 
-function readAppearance(): Appearance {
+function readAppearance(): Appearance | undefined {
   try {
     const saved = localStorage.getItem(appearanceKey);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch {
-    // Office hosts may restrict storage in embedded panes.
+    return undefined;
   }
   return 'system';
 }
 
-function systemPrefersDark(offline: boolean) {
-  const color =
-    !offline && typeof Office !== 'undefined'
-      ? Office.context?.officeTheme?.bodyBackgroundColor
-      : undefined;
-  if (!color || !/^#[\da-f]{6}$/i.test(color)) {
-    return matchMedia('(prefers-color-scheme: dark)').matches;
-  }
+function officePrefersDark() {
+  const theme = Office.context.officeTheme;
+  if (typeof theme?.isDarkTheme === 'boolean') return theme.isDarkTheme;
+  const color = theme?.bodyBackgroundColor;
+  if (!color || !/^#[\da-f]{6}$/i.test(color)) return;
   const channels = color
     .slice(1)
     .match(/../g)!
@@ -60,30 +73,69 @@ function systemPrefersDark(offline: boolean) {
 }
 
 function App({ offline }: { offline: boolean }) {
+  const requested = offline
+    ? null
+    : new URLSearchParams(location.search).get('tool');
+  const pane =
+    requested === 'converter' ||
+    requested === 'input' ||
+    requested === 'settings'
+      ? panes[requested]
+      : undefined;
+  const dedicated = pane !== undefined;
   const [tool, setTool] = useState(
-    new URLSearchParams(location.search).get('tool') === 'converter'
-      ? 'converter'
-      : 'input'
+    requested === 'converter' ? 'converter' : 'input'
   );
-  const [converterOpened, setConverterOpened] = useState(tool === 'converter');
   const [host, setHost] = useState<OfficeHost | 'unsupported' | null>();
-  const [appearance, setAppearance] = useState(readAppearance);
+  const [appearance, setAppearance] = useState(
+    () => readAppearance() ?? 'system'
+  );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
     const media = matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => {
-      document.documentElement.classList.toggle(
+    const apply = (setting = appearance) => {
+      const wordDark =
+        !offline && host != null && typeof Office !== 'undefined'
+          ? officePrefersDark()
+          : undefined;
+      if (wordDark !== undefined) {
+        try {
+          localStorage.setItem(officeThemeKey, wordDark ? 'dark' : 'light');
+        } catch {
+          // Use Word's live theme even when storage is unavailable.
+        }
+      }
+      const cached =
+        !offline && host === undefined
+          ? root.dataset.cachedOfficeTheme
+          : undefined;
+      const systemDark =
+        wordDark ?? (cached ? cached === 'dark' : media.matches);
+      root.classList.toggle(
         'dark',
-        appearance === 'dark' ||
-          (appearance === 'system' && systemPrefersDark(offline))
+        setting === 'dark' || (setting === 'system' && systemDark)
       );
+      root.dataset.themeReady = '';
+      delete root.dataset.starting;
     };
+    const syncAppearance = () => {
+      const saved = readAppearance();
+      if (saved) setAppearance(saved);
+      apply(saved);
+    };
+    const syncStorage = (event: StorageEvent) => {
+      if (event.key === appearanceKey || event.key === null) syncAppearance();
+    };
+    const syncSystem = () => apply();
     apply();
-    media.addEventListener('change', apply);
-    window.addEventListener('focus', apply);
+    window.addEventListener('storage', syncStorage);
+    media.addEventListener('change', syncSystem);
+    window.addEventListener('focus', syncAppearance);
     return () => {
-      media.removeEventListener('change', apply);
-      window.removeEventListener('focus', apply);
+      media.removeEventListener('change', syncSystem);
+      window.removeEventListener('storage', syncStorage);
+      window.removeEventListener('focus', syncAppearance);
     };
   }, [appearance, offline, host]);
 
@@ -93,90 +145,132 @@ function App({ offline }: { offline: boolean }) {
 
   const notice = offline
     ? 'Offline mode. Copy the result into Word or another application.'
-    : host === undefined
-      ? 'Connecting to Word…'
-      : host === null
-        ? 'Open the add-in in Word to work with a document.'
-        : host === 'unsupported'
-          ? 'This Word version does not support WordApi 1.3. You can still paste and convert text here.'
-          : null;
+    : host === null
+      ? 'Open the add-in in Word to work with a document.'
+      : host === 'unsupported'
+        ? 'This Word version does not support WordApi 1.3. You can still paste and convert text here.'
+        : null;
+  const connecting = !offline && host === undefined;
   const documentHost = typeof host === 'object' ? host : null;
 
-  return (
-    <Tabs
-      className="min-h-screen gap-0"
-      value={tool}
-      onValueChange={(value) => {
-        if (value !== 'input' && value !== 'converter') return;
-        setTool(value);
-        if (value === 'converter') setConverterOpened(true);
-      }}
-    >
+  const content = (
+    <>
       <header className="border-b bg-card">
         <div className="mx-auto max-w-pane px-3">
-          <div className="flex items-center justify-between gap-2 py-3">
+          <div className="flex min-h-12 items-center justify-between gap-2 py-2">
             <div className="flex min-w-0 items-center gap-2">
               <img
-                src="./icons/senkanthal-32.png"
+                src={`./icons/${pane?.icon ?? 'senkanthal'}-32.png`}
                 alt=""
                 width="24"
                 height="24"
                 className="shrink-0"
               />
-              <h1 className="text-sm font-semibold">Senkanthal Tools</h1>
+              <h1 className="text-sm font-semibold">
+                {pane?.title ?? 'Senkanthal Tools'}
+              </h1>
             </div>
-            <Select
-              items={appearanceItems}
-              value={appearance}
-              onValueChange={(value) => {
-                if (!value) return;
-                setAppearance(value);
-                try {
-                  localStorage.setItem(appearanceKey, value);
-                } catch {
-                  // The appearance still applies for the current session.
-                }
-              }}
-            >
-              <SelectTrigger size="sm" aria-label="Appearance">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="end" alignItemWithTrigger={false}>
-                <SelectGroup>
-                  {appearanceItems.map(({ label, value }) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            {(requested !== 'converter' || (!connecting && !documentHost)) && (
+              <Select
+                items={appearanceItems}
+                value={appearance}
+                onValueChange={(value) => {
+                  if (!value) return;
+                  setAppearance(value);
+                  try {
+                    localStorage.setItem(appearanceKey, value);
+                  } catch {
+                    // The appearance still applies for the current session.
+                  }
+                }}
+              >
+                <SelectTrigger size="sm" aria-label="Appearance">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="end" alignItemWithTrigger={false}>
+                  <SelectGroup>
+                    {appearanceItems.map(({ label, value }) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            )}
           </div>
-          <TabsList variant="line" aria-label="Tamil tools">
-            <TabsTrigger value="input">Tamil Input</TabsTrigger>
-            <TabsTrigger value="converter">Font Converter</TabsTrigger>
-          </TabsList>
+          {!dedicated && (
+            <TabsList variant="line" aria-label="Tamil tools">
+              <TabsTrigger value="input">Tamil Input</TabsTrigger>
+              <TabsTrigger value="converter">Magic Converter</TabsTrigger>
+            </TabsList>
+          )}
         </div>
       </header>
-      <main className="mx-auto w-full max-w-pane p-3">
-        {notice && (
-          <Alert role="status" className="mb-3 bg-muted">
-            <AlertDescription>{notice}</AlertDescription>
-          </Alert>
+      <main
+        className={
+          requested === 'converter'
+            ? 'mx-auto w-full max-w-pane px-3 pb-3'
+            : 'mx-auto w-full max-w-pane p-3'
+        }
+      >
+        {connecting ? (
+          <PaneSkeleton tool={requested ?? tool} />
+        ) : requested === 'settings' ? (
+          <p className="text-sm text-muted-foreground">
+            System follows the Office theme when available. Light and Dark
+            override it for Senkanthal panes.
+          </p>
+        ) : (
+          <>
+            {notice && (
+              <Alert role="status" className="mb-3 bg-muted">
+                <AlertDescription>{notice}</AlertDescription>
+              </Alert>
+            )}
+            {dedicated && tool === 'input' && (
+              <TamilInput host={documentHost} />
+            )}
+            {!dedicated && (
+              <TabsContent value="input" keepMounted>
+                <TamilInput host={documentHost} />
+              </TabsContent>
+            )}
+            {tool === 'converter' && (
+              <Suspense fallback={<PaneSkeleton tool="converter" />}>
+                {dedicated ? (
+                  documentHost ? (
+                    <MagicConverter host={documentHost} />
+                  ) : (
+                    host !== undefined && <PasteConverter />
+                  )
+                ) : (
+                  <TabsContent value="converter">
+                    {documentHost ? (
+                      <MagicConverter host={documentHost} />
+                    ) : (
+                      (offline || host !== undefined) && <PasteConverter />
+                    )}
+                  </TabsContent>
+                )}
+              </Suspense>
+            )}
+          </>
         )}
-        <TabsContent value="input" keepMounted>
-          <TamilInput host={documentHost} />
-        </TabsContent>
-        <TabsContent value="converter" keepMounted>
-          {converterOpened && (
-            <Suspense
-              fallback={<p role="status">Loading the font converter…</p>}
-            >
-              <FontConverter host={documentHost} />
-            </Suspense>
-          )}
-        </TabsContent>
       </main>
+    </>
+  );
+  return dedicated ? (
+    content
+  ) : (
+    <Tabs
+      className="min-h-screen gap-0"
+      value={tool}
+      onValueChange={(value) => {
+        if (value === 'input' || value === 'converter') setTool(value);
+      }}
+    >
+      {content}
     </Tabs>
   );
 }

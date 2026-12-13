@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -15,6 +16,30 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: 'senkanthal-pane-startup',
+      transformIndexHtml: {
+        order: 'post',
+        handler(html) {
+          if (!html.includes('<!-- pane-startup -->')) return html;
+          const startup = readFileSync(
+            new URL('./pane-startup.html', import.meta.url),
+            'utf8'
+          )
+            .replace(/\r\n/g, '\n')
+            .trim();
+          const script = /<script>([\s\S]*?)<\/script>/u.exec(startup)?.[1];
+          if (!script) throw new Error('Missing the pane startup script.');
+          const hash = createHash('sha256').update(script).digest('base64');
+          return html
+            .replace(
+              "script-src 'self'",
+              "script-src 'self' 'sha256-" + hash + "'"
+            )
+            .replace('<!-- pane-startup -->', () => startup);
+        },
+      },
+    },
     {
       name: 'lekhani-notices',
       apply: 'build',

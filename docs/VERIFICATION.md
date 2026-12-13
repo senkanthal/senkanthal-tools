@@ -1,19 +1,19 @@
 # Verification
 
-## Desktop Word
+## Windows desktop Word
 
 Word 16.0.20625.20174 x64 with WebView2 on Windows.
 
-- Both ribbon commands opened the expected tool. System and Light appearances rendered in the pane.
+- The Senkanthal ribbon showed Tamil Input, Magic Converter, and Settings. Magic Converter opened its own pane and inherited the dark Office theme.
 - Tamil Input suggested and inserted `என்ன செய்கிறாய்` for `enna seikiraai`.
-- Selection conversion left adjacent text in place. Confirmed Bamini-to-Unicode whole-body conversion worked in a plain document. Undo restored the original in both cases.
-- A manual page break blocked a whole-body write and left the preview available to copy.
+- In a disposable document, Magic Converter converted five Bamini characters across mixed-format runs. It reported 14 unchanged characters and skipped three ambiguous characters. Inspection of the saved OOXML verified the Unicode target font, bold and italic properties on the converted text, and the original English text and colour. Word Undo restored the legacy text.
+- Automated OOXML fixtures cover inherited fonts, reversible mappings, formatting boundaries, and unsupported structures.
 
-macOS, Word on the web, and mobile remain unverified. The automated OOXML tests cover formatting and range safety without exercising those hosts. Coauthoring and complex document fidelity have not been qualified.
+Microsoft lists the shared WordApi 1.3 requirement set for Windows, macOS, and Word on the web. Native verification of this change covered Windows. macOS, Word on the web, coauthoring, and complex document fidelity remain unverified.
 
 ## Automated checks
 
-`bun --bun run check` checks formatting, lint, types, unit tests, unused code, and the production build. `bun run manifest:validate` checks the development XML with Microsoft’s validator. Playwright covers both entries, keyboard selection, themes, and the Word adapter with mocked Office APIs.
+`bun --bun run check` checks formatting, lint, types, unit tests, unused code, and the production build. `bun run manifest:validate` checks the development XML with Microsoft’s validator. Playwright covers both entries, keyboard selection, and the Word adapter with mocked Office APIs. It checks selection-driven analysis, stable Convert control placement while the analysis changes, the themed scrollbar, and the target font selector.
 
 The offline test starts with a fresh Chromium context, blocks non-loopback requests, and exercises both tools and the clipboard. It observed zero external requests.
 

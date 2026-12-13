@@ -3,8 +3,9 @@ import { DOMParser, XMLSerializer, type Element } from '@xmldom/xmldom';
 import type { Scope } from '@/office/office-host';
 
 const flat = 'http://schemas.microsoft.com/office/2006/xmlPackage';
-const word = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-const xmlSpace = 'http://www.w3.org/XML/1998/namespace';
+export const word =
+  'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+export const xmlSpace = 'http://www.w3.org/XML/1998/namespace';
 const serializer = new XMLSerializer();
 
 function parse(source: string) {
@@ -21,7 +22,7 @@ function documentParts(document: ReturnType<typeof parse>) {
   return Array.from(document.getElementsByTagNameNS(flat, 'part'));
 }
 
-function documentBody(document: ReturnType<typeof parse>) {
+export function documentBody(document: ReturnType<typeof parse>) {
   const main = documentParts(document).find(
     (part) => part.getAttributeNS(flat, 'name') === '/word/document.xml'
   );
@@ -52,7 +53,45 @@ export function rebaseDocument(
   }
 
   const latest = parse(current);
-  const before = documentBody(parse(original));
+  const originalDocument = parse(original);
+  function formattingParts(document: ReturnType<typeof parse>) {
+    const parts = documentParts(document);
+    const stylesAndTheme = parts
+      .filter((part) =>
+        /^\/word\/(?:styles(?:WithEffects)?\.xml|theme\/)/u.test(
+          part.getAttributeNS(flat, 'name') ?? ''
+        )
+      )
+      .flatMap((part) =>
+        Array.from(part.getElementsByTagNameNS(flat, 'xmlData'))
+      )
+      .flatMap(childElements)
+      .map((root) => {
+        const copy = root.cloneNode(true) as Element;
+        for (const revision of Array.from(
+          copy.getElementsByTagNameNS(word, 'rsid')
+        ))
+          revision.parentNode?.removeChild(revision);
+        return content(copy);
+      })
+      .sort();
+    const writingSettings = [
+      'documentProtection',
+      'trackRevisions',
+      'themeFontLang',
+    ]
+      .flatMap((name) =>
+        Array.from(document.getElementsByTagNameNS(word, name))
+      )
+      .map((element) => content(element));
+    return [...stylesAndTheme, ...writingSettings].join('\n');
+  }
+  if (formattingParts(originalDocument) !== formattingParts(latest)) {
+    throw new Error(
+      'Word styles, theme, or editing settings changed after preview. Refresh the analysis.'
+    );
+  }
+  const before = documentBody(originalDocument);
   const after = documentBody(parse(edited));
   const fresh = documentBody(latest);
   if (
@@ -69,33 +108,20 @@ export function rebaseDocument(
   return serializer.serializeToString(latest);
 }
 
-function childElements(element: Element) {
+export function childElements(element: Element) {
   return Array.from(element.childNodes).filter(
     (node): node is Element => node.nodeType === 1
   );
 }
 
-function containsOnly(element: Element, names: string[]) {
+export function containsOnly(element: Element, names: string[]) {
   return childElements(element).every(
     (child) =>
       child.namespaceURI === word && names.includes(child.localName ?? '')
   );
 }
 
-export type DocumentPlan = {
-  xml: string;
-  text: string;
-  changed: number;
-  unchanged: number;
-  warnings: string[];
-};
-
-export function planDocument(
-  source: string,
-  scope: Scope,
-  transform: (text: string) => { text: string; warnings: readonly string[] },
-  font = ''
-): DocumentPlan {
+export function parseRange(source: string) {
   if (
     source.length > 5_000_000 ||
     new TextEncoder().encode(source).byteLength > 5_000_000
@@ -104,6 +130,10 @@ export function planDocument(
       'This range exceeds the 5 MB document conversion limit. Select a smaller range.'
     );
   const document = parse(source);
+  return document;
+}
+
+export function writableBody(document: ReturnType<typeof parse>, scope: Scope) {
   const parts = documentParts(document);
   const body = documentBody(document);
   if (!body || !containsOnly(body, ['p', 'sectPr'])) {
@@ -135,6 +165,26 @@ export function planDocument(
       'Convert smaller selections in documents with multiple sections, headers, footers, or notes.'
     );
 
+  return body;
+}
+
+export type DocumentPlan = {
+  xml: string;
+  text: string;
+  changed: number;
+  unchanged: number;
+  warnings: string[];
+};
+
+export function planDocument(
+  source: string,
+  scope: Scope,
+  transform: (text: string) => { text: string; warnings: readonly string[] },
+  font = ''
+): DocumentPlan {
+  const document = parseRange(source);
+  const body = writableBody(document, scope);
+
   const warnings = new Set<string>();
   const preview: string[] = [];
   let changed = 0;
@@ -144,37 +194,7 @@ export function planDocument(
     text.textContent = value;
     text.setAttributeNS(xmlSpace, 'xml:space', 'preserve');
     if (!font.trim()) return;
-    const run = text.parentNode as Element;
-    let props = childElements(run).find((child) => child.localName === 'rPr');
-    if (!props) {
-      props = document.createElementNS(word, 'w:rPr');
-      run.insertBefore(props, run.firstChild);
-    }
-    let fonts = childElements(props).find(
-      (child) => child.localName === 'rFonts'
-    );
-    if (!fonts) {
-      fonts = document.createElementNS(word, 'w:rFonts');
-      const afterStyle = childElements(props).find(
-        (child) => child.localName === 'rStyle'
-      );
-      props.insertBefore(
-        fonts,
-        afterStyle ? afterStyle.nextSibling : props.firstChild
-      );
-    }
-    for (const attribute of [
-      'asciiTheme',
-      'hAnsiTheme',
-      'eastAsiaTheme',
-      'cstheme',
-      'csTheme',
-    ]) {
-      fonts.removeAttributeNS(word, attribute);
-    }
-    for (const attribute of ['ascii', 'hAnsi', 'eastAsia', 'cs']) {
-      fonts.setAttributeNS(word, 'w:' + attribute, font.trim());
-    }
+    setRunFont(text.parentNode as Element, font.trim());
   }
 
   const paragraphs = childElements(body).filter(
@@ -237,4 +257,38 @@ export function planDocument(
     unchanged,
     warnings: [...warnings],
   };
+}
+
+export function child(element: Element | undefined, name: string) {
+  return (
+    element &&
+    childElements(element).find(
+      (item) => item.namespaceURI === word && item.localName === name
+    )
+  );
+}
+
+export function setRunFont(run: Element, font: string) {
+  const document = run.ownerDocument!;
+  let props = child(run, 'rPr');
+  if (!props) {
+    props = document.createElementNS(word, 'w:rPr');
+    run.insertBefore(props, run.firstChild);
+  }
+  let fonts = child(props, 'rFonts');
+  if (!fonts) {
+    fonts = document.createElementNS(word, 'w:rFonts');
+    const style = child(props, 'rStyle');
+    props.insertBefore(fonts, style ? style.nextSibling : props.firstChild);
+  }
+  for (const attribute of [
+    'asciiTheme',
+    'hAnsiTheme',
+    'eastAsiaTheme',
+    'cstheme',
+    'csTheme',
+  ])
+    fonts.removeAttributeNS(word, attribute);
+  for (const slot of ['ascii', 'hAnsi', 'eastAsia', 'cs'])
+    fonts.setAttributeNS(word, 'w:' + slot, font);
 }

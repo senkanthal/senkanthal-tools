@@ -1,5 +1,5 @@
 import { compose } from '@senkanthal/transliteration';
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -10,12 +10,15 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import type { OfficeHost } from '@/office/office-host';
 import { type CandidateWord, useModel } from '@/features/tamil-input/use-model';
 
 export function TamilInput({ host }: { host: OfficeHost | null }) {
   const [text, setText] = useState('');
+  const [completedText, setCompletedText] = useState('');
+  const [showCandidateSkeleton, setShowCandidateSkeleton] = useState(false);
   const [tamil, setTamil] = useState(true);
   const [caret, setCaret] = useState(0);
   const [choices, setChoices] = useState(new Map<number, string>());
@@ -32,6 +35,16 @@ export function TamilInput({ host }: { host: OfficeHost | null }) {
     (word) => caret > word.offset && caret <= word.offset + word.word.length
   );
   const result = tamil ? compose(text, model.words, choices) : text;
+
+  useEffect(() => {
+    if (!model.waiting) {
+      setCompletedText(result);
+      setShowCandidateSkeleton(false);
+      return;
+    }
+    const timer = setTimeout(() => setShowCandidateSkeleton(true), 180);
+    return () => clearTimeout(timer);
+  }, [model.waiting, result]);
 
   function choose(word: CandidateWord, value: string) {
     const next = new Map(choices);
@@ -185,11 +198,6 @@ export function TamilInput({ host }: { host: OfficeHost | null }) {
             : 'Text passes through as entered.'}
         </FieldDescription>
       </Field>
-      {model.waiting && (
-        <p className="text-xs text-muted-foreground" role="status">
-          Preparing Tamil suggestions…
-        </p>
-      )}
       {model.failed && (
         <Alert variant="destructive">
           <AlertDescription>
@@ -204,38 +212,50 @@ export function TamilInput({ host }: { host: OfficeHost | null }) {
           </AlertDescription>
         </Alert>
       )}
-      {active && (
-        <section
-          aria-label="Tamil candidates"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          {active.candidates.map((candidate, index) => (
-            <Button
-              key={candidate}
-              size="sm"
-              variant={index === highlight ? 'default' : 'outline'}
-              aria-pressed={
-                (choices.get(active.offset) ?? active.candidates[0]) ===
-                candidate
-              }
-              onClick={() => choose(active, candidate)}
+      <div className="min-h-7">
+        {model.waiting && showCandidateSkeleton ? (
+          <div role="status" className="flex gap-1.5">
+            <span className="sr-only">Preparing Tamil suggestions…</span>
+            <Skeleton className="h-7 w-16" />
+            <Skeleton className="h-7 w-12" />
+            <Skeleton className="h-7 w-14" />
+          </div>
+        ) : (
+          active && (
+            <section
+              aria-label="Tamil candidates"
+              className="flex flex-wrap items-center gap-1.5"
             >
-              <span lang={candidate === active.word ? 'en' : 'ta'}>
-                {candidate}
+              {active.candidates.map((candidate, index) => (
+                <Button
+                  key={candidate}
+                  size="sm"
+                  variant={index === highlight ? 'default' : 'outline'}
+                  aria-pressed={
+                    (choices.get(active.offset) ?? active.candidates[0]) ===
+                    candidate
+                  }
+                  onClick={() => choose(active, candidate)}
+                >
+                  <span lang={candidate === active.word ? 'en' : 'ta'}>
+                    {candidate}
+                  </span>
+                </Button>
+              ))}
+              <span className="sr-only" role="status">
+                {active.candidates[highlight % active.candidates.length]}
               </span>
-            </Button>
-          ))}
-          <span className="sr-only" role="status">
-            {active.candidates[highlight % active.candidates.length]}
-          </span>
-        </section>
-      )}
+            </section>
+          )
+        )}
+      </div>
       <Field className="gap-1.5">
         <FieldLabel htmlFor="composed-text">Composed text</FieldLabel>
         <Textarea
           id="composed-text"
           className="resize-y"
-          value={result}
+          value={model.waiting && text ? completedText : result}
+          aria-busy={model.waiting}
           rows={4}
           readOnly
         />
