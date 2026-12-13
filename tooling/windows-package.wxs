@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Senkanthal Tools for Word" Manufacturer="Senkanthal"
+           Version="$(var.ProductVersion)" UpgradeCode="91ffa59c-c306-4ac6-8f80-2e4334ee45c8"
+           Scope="perUser" Language="1033">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Senkanthal Tools is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Property Id="CATALOGUNC" Secure="yes">
+      <RegistrySearch Id="PreviousCatalog" Root="HKCU"
+                      Key="Software\Senkanthal\Tools\Word" Name="Catalog"
+                      Type="raw" />
+    </Property>
+    <Launch Condition="Installed OR NOT CATALOGUNC OR (CATALOGUNC &lt;&lt; &quot;\\&quot; AND CATALOGUNC &gt;&lt; &quot;\&quot;)"
+            Message="Supply the UNC path of a dedicated, existing Office catalog share." />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="Senkanthal Tools for Word">
+        <Component Id="Manifest" Guid="a35dc09f-315a-4dca-90fa-ecfc034494ac">
+          <File Id="ReleaseManifest" Source="$(var.Manifest)" Name="manifest.xml" />
+          <RegistryValue Root="HKCU" Key="Software\Senkanthal\Tools\Word" Name="Installed"
+                         Value="1" Type="integer" KeyPath="yes" />
+          <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+        </Component>
+        <Component Id="Catalog" Guid="785b409d-e922-47cd-bd2e-757f301b3926" Condition="CATALOGUNC">
+          <RegistryValue Root="HKCU" Key="Software\Senkanthal\Tools\Word" Name="Catalog"
+                         Value="[CATALOGUNC]" Type="string" KeyPath="yes" />
+          <RegistryKey Root="HKCU"
+                       Key="Software\Microsoft\Office\16.0\WEF\TrustedCatalogs\{aef15421-cc7b-4f50-a201-02ee81a6f412}">
+            <RegistryValue Name="Id" Value="{aef15421-cc7b-4f50-a201-02ee81a6f412}" Type="string" />
+            <RegistryValue Name="Url" Value="[CATALOGUNC]" Type="string" />
+            <RegistryValue Name="Flags" Value="1" Type="integer" />
+          </RegistryKey>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Word" Title="Senkanthal Tools for Word">
+      <ComponentRef Id="Manifest" />
+      <ComponentRef Id="Catalog" />
+    </Feature>
+  </Package>
+</Wix>

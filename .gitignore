@@ -7,3 +7,7 @@ test-results/
 .playwright-cli/
 /.agents/
 output/
+
+/release-site/
+/pages-snapshot/
+/.wix/

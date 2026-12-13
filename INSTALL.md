@@ -9,25 +9,29 @@ sideloading paths. A work or school administrator may restrict those paths.
 
 ## Word on Windows
 
-1. Put `manifest.xml` in a dedicated, trusted Windows network share. If your
-   organization manages the share, ask IT to place the file and grant read access.
-2. In Word, open **File → Options → Trust Center → Trust Center Settings →
-   Trusted Add-in Catalogs**. Enter the share's UNC path, select **Add catalog**,
-   and enable **Show in Menu** for that catalog.
-3. Quit and reopen Word. In a document, go to **Home → Add-ins → Advanced →
-   Shared Folder**, select **Senkanthal Tools**, and choose **Add**.
+Use a dedicated network share that you or your IT administrator control. Give
+testers read access and put the release's `manifest.xml` in the share.
 
-Microsoft also documents registering the catalog via a per-user registry script.
-The catalog still requires a network share and the **Add** step in Word. The
-beta uses manual setup on Windows since a dedicated share may require IT and
-Windows networking changes. [Microsoft's Windows instructions](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/create-a-network-shared-folder-catalog-for-task-pane-and-content-add-ins)
+- To register the dedicated Office catalog using the MSI, close Word and run
+  `msiexec /i Senkanthal-Tools-Windows.msi CATALOGUNC="\\server\share"` in
+  Command Prompt. Supply the real share path explicitly. Opening the MSI
+  without this property stages the manifest under
+  `%LOCALAPPDATA%\Senkanthal Tools for Word` for manual setup.
+- To configure the catalog manually, enter the UNC path under
+  **File → Options → Trust Center → Trust Center Settings →
+  Trusted Add-in Catalogs**. Add the catalog and enable **Show in Menu**.
 
-To update, replace the file in the same share and restart Word. To uninstall,
-remove the manifest if you own the dedicated catalog and remove that catalog from
-Word's Trust Center. For a shared or managed catalog, coordinate removal with IT.
-If old commands remain after restarting, follow Microsoft's cache instructions.
-Cache clearing affects other add-ins too.
-[Office cache instructions](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/clear-cache)
+Reopen Word and activate the add-in under **Home → Add-ins → Advanced →
+Shared Folder → Senkanthal Tools → Add**. Organization policies still apply.
+The MSI does not create a share or copy files onto one.
+[Microsoft's Windows instructions](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/create-a-network-shared-folder-catalog-for-task-pane-and-content-add-ins)
+
+To upgrade, replace the manifest in the dedicated share and run the new MSI,
+if installed. To uninstall the MSI, use **Installed apps**. It removes its
+per-user files and registry entry. Remove the shared manifest if you own the
+share, or ask IT to remove it. If Word still shows a stale ribbon after restart,
+use the [Office cache instructions](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/clear-cache).
+Clearing the cache affects other add-ins too.
 
 ## Word on macOS
 

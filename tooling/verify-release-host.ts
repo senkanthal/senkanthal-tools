@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const build = 'apps/office-addin/dist';
+const build = process.argv[2] ?? 'apps/office-addin/dist';
 const manifest = await readFile('dist/manifest.xml', 'utf8');
 const pane = /<SourceLocation DefaultValue="([^"]+)"\//.exec(manifest)?.[1];
 assert(pane, 'Missing default task pane.');

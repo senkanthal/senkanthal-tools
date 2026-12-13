@@ -1,84 +1,68 @@
-# Office development and beta release
+# Office releases
 
-## Development
+## Hosting and distribution
 
-Start the local HTTPS server using the [README](../README.md).
+GitHub Pages serves the Office pane, commands, icons, models and corresponding
+source. GitHub Releases holds the installers, manifest and their checksums.
+The Senkanthal website links to the Pages site and redirects download requests
+to the exact release selected for a channel. The website has no copy of the
+add-in build or installer binaries.
 
-- **Windows** uses `bun run word:start` and `bun run word:stop`.
-  [Debugging guide](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/debug-add-ins-overview)
-- **Word on the web** can upload the development XML when the browser can reach
-  the HTTPS server and the account permits sideloading.
-  [Web sideloading](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/sideload-office-add-ins-for-testing)
-- **macOS** uses the Word add-in folder or Microsoft's debugging CLI. Trust the
-  development certificate before opening the pane.
-  [Mac sideloading](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/sideload-an-office-add-in-on-mac)
+The add-in manifest uses `https://senkanthal.github.io/senkanthal-tools/versions/<tag>/`.
+A tag's directory is immutable. Every resource loaded by a pane stays under
+that version, including lazy chunks and model files. Version directories
+remain available when the channel changes. GitHub Pages manages its CDN cache.
+A cached channel pointer can briefly resolve to the previous complete version.
+Version paths do not require a purge, and the website sends `Cache-Control: no-store`
+on download redirects.
 
-Use the [installation guide](../INSTALL.md) for the hosted beta. The beta
-manifest has a separate ID from the localhost manifest so that installing or
-updating the beta does not replace a developer's registration. Keep the beta ID
-stable for upgrades. A package version `X.Y.Z-beta.N` uses four components in the
-Office XML and macOS package. Increment the major component by one to meet Microsoft's 1.0 minimum. For example, `0.1.0-beta.1` maps to `1.1.0.1`.
-[Office manifest version](https://learn.microsoft.com/en-us/javascript/api/manifest/version)
+GitHub Pages adds no hosting charge for this public repository and has a
+1 GB site-size limit and a soft 100 GB monthly bandwidth limit. The workflow
+retains version snapshots, so watch site size as releases accumulate.
+See [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+A Vercel rewrite would couple the pane origin to the main site and add another
+hop. Cloudflare Workers or R2 could provide custom caching and routing but
+would add infrastructure or credentials with little benefit at this scale.
 
-## Build and deploy
+## Stage, verify and publish
 
-1. Run **Build beta assets** from the candidate commit. The workflow runs
-   project checks and then uploads the `office-site` artifact. You can also
-   build it locally with `bun install --frozen-lockfile` and
-   `bun --bun run build`.
-2. Deploy the artifact contents at the approved public HTTPS base URL, including
-   any path prefix. Serve the build as static files. Keep the pane and command
-   pages frameable in Word on the web. The pane, worker, and models share an
-   origin, so they do not require a cross-origin wildcard. Preserve the built
-   CSP and leave compressed model files as raw downloads.
-3. Set the repository Actions variable `OFFICE_BASE_URL` to that base URL,
-   without a filename, and rerun **Build beta assets** for the same commit.
-   Microsoft tooling validates the generated XML, and the host check compares
-   the deployed responses with the build, including command and pane URLs,
-   icons, JavaScript and models. The workflow produces a manual-install bundle
-   and builds an unsigned macOS package candidate.
+1. Update the root and both workspace versions together. The supported forms
+   are `X.Y.Z-beta.N`, `X.Y.Z-rc.N` and `X.Y.Z`. Commit the frozen lockfile.
+   The workflow maps them to separate beta, prerelease and stable channels.
+   Office and MSI versions preserve upgrade order from beta to RC to stable.
+2. Select the release commit when dispatching **Office release** in **stage**
+   mode. It runs project checks, validates the manifest, deploys the production
+   version path, checks every hosted file and builds installer candidates.
+   A stage updates the version path only. It leaves channel pointers alone.
+3. Confirm install, upgrade, removal and the ability to open the hosted pane in
+   Word using the final packages. Use a disposable document and compare the
+   exact asset hashes. Verify a conversion preview, mixed text, formatting,
+   Undo and Tamil Input. Record Word versions and limits in
+   [VERIFICATION.md](VERIFICATION.md).
+4. Sign the final macOS package using a Developer ID Installer identity,
+   notarize and staple it. Test that final download on a Mac with Word. Use
+   `MACOS_INSTALLER_IDENTITY` with the native builder on a signing Mac.
+   Regenerate `SHA256SUMS` after any signing. The hosted macOS runner checks
+   the payload and an earlier-version upgrade.
+5. Tag the tested commit and publish the GitHub release with the candidate files
+   and notes. Use `--prerelease --latest=false` for beta and RC releases, and
+   `--verify-tag` to require the pushed tag. Run publication as a maintainer
+   through GitHub or an authenticated GitHub CLI session. A release published
+   with the workflow's default token does not trigger another workflow.
+6. The **published** event rebuilds the tag, rejects changes to a deployed
+   version path, deploys the complete Pages snapshot and moves the appropriate
+   channel. Verify the release downloads and the website redirect.
 
-The existing Senkanthal site can proxy this static directory once its operator
-assigns a route. Configure the base URL after the route serves the build. For a
-local production check, set the same environment variable and run:
+## Roll back
 
-```sh
-bun --bun run manifest:production
-bunx --no-install office-addin-manifest validate dist/manifest.xml
-bun --bun run release:verify-host
-```
+Dispatch **Office release** in **rollback** mode with an earlier published
+tag in the affected channel. The workflow reuses its stored version directory
+and updates that channel only. Existing pinned manifests keep loading their
+original version. To downgrade a client, remove the newer installation and
+reinstall the earlier manifest or package after downloading it from its release.
 
-## Qualify the downloads
+## Local development
 
-- In Word on each platform intended for the release, verify the actual hosted
-  manifest using the applicable steps in [INSTALL.md](../INSTALL.md). Confirm
-  that the first install, same-version reinstall, upgrade and removal work.
-  Repeat with managed settings only where IT has approved sideloading.
-- Open Tamil Input, Magic Converter, and Settings from the ribbon. Use a
-  disposable document to convert Bamini-formatted `jkpo;` to `தமிழ்` next to
-  English and Unicode Tamil. Check run fonts, bold and italic, and Undo.
-  Test selection and document-body conversion, stale-preview protection and
-  insertion of `enna seikiraai` through Tamil Input.
-- To ship a macOS package, sign it with a Developer ID Installer identity and
-  notarize and staple it. The package builder accepts
-  `MACOS_INSTALLER_IDENTITY` on a Mac with that identity in its keychain.
-  Download the final package on a Mac and verify it through Installer and Word.
-  The Actions installer smoke test checks file placement and replacement.
-  [Apple package signing and notarization](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution)
-- Record the tested commit, base URL, asset hashes, Word build and test outcomes
-  in [VERIFICATION.md](VERIFICATION.md). Use the standalone manifest when an
-  installer cannot be qualified. Mark any untested platform in the release notes.
-
-## Publish
-
-After qualification and the licensing review, use the tested commit to create
-the matching beta tag and push it. Confirm the repository is public before a
-public release. Keep the exact tested artifacts, regenerate `SHA256SUMS` after
-signing and selecting the assets, and verify the checksums. Use [CHANGELOG.md](../CHANGELOG.md)
-for the release notes and include the tested platforms and actual downloads.
-
-Create the release as a prerelease with `gh release create`, passing
-`--verify-tag --prerelease --latest=false` and the selected assets. Check for an
-existing release first, and verify the published assets by downloading them and
-checking their digests. The build workflow has read-only permissions and creates
-workflow artifacts, so a tag push cannot publish unverified files.
+Use the local instructions in [README.md](../README.md). On Windows,
+`bun run word:start` and `bun run word:stop` manage the development sideload.
+The production manifest uses its own stable ID.
