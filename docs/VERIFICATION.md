@@ -2,11 +2,22 @@
 
 ## v0.1.0-beta.1 release candidate
 
-The generated manifest passed Microsoft's validator. The HTTPS readiness
-check failed because the add-in was absent from the candidate Senkanthal site
-path. The release manifest, Windows shared-folder installation, Mac package
-installation and Word on the web upload still need native verification. The
-Windows desktop evidence below covers the existing localhost development add-in.
+The [hosted Office build](https://senkanthal.org/office/) came from
+Senkanthal Tools commit `7fe88b7` and site commit `4f5e656`. The generated XML
+passed Microsoft's validator, and 37 HTTPS responses matched the local build.
+
+Windows desktop Word 16.0.20625.20174 passed the hosted manifest lifecycle test
+using Microsoft's Office Add-in developer sideloading tool:
+
+- Installed test manifest version `1.1.0.0` and opened the hosted Tamil Input pane.
+- Replaced the registration with release manifest version `1.1.0.1` under the
+  same add-in ID. After restarting Word, the updated ribbon label appeared and
+  Magic Converter opened.
+- Unregistered the beta, restarted Word and confirmed its ribbon was absent in
+  a new blank document. The existing localhost registration remained in place.
+
+The Windows shared-folder catalog path, the macOS package and Word on the web
+upload still need native verification.
 
 ## Windows desktop Word
 
