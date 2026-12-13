@@ -22,15 +22,25 @@ for (const file of await readdir(build, {
   urls.add(new URL(path.replaceAll('\\', '/'), base).href);
 }
 
+async function fetchLive(url: URL) {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (attempt === 3 || ![404, 429, 502, 503, 504].includes(response.status))
+      return response;
+    await response.body?.cancel();
+    await Bun.sleep(2000 * (attempt + 1));
+  }
+}
+
 for (const value of urls) {
   const url = new URL(value);
   assert(url.href.startsWith(base.href), `Unexpected release URL ${url.href}`);
   const file = decodeURIComponent(url.pathname.slice(base.pathname.length));
   const expected = await readFile(join(build, file));
-  const response = await fetch(url, {
-    redirect: 'error',
-    signal: AbortSignal.timeout(30_000),
-  });
+  const response = await fetchLive(url);
   assert.equal(response.status, 200, `${url.href} must return HTTP 200.`);
   assert(
     Buffer.from(await response.arrayBuffer()).equals(expected),

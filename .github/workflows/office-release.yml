@@ -55,11 +55,13 @@ jobs:
       - uses: actions/upload-artifact@v7.0.0
         with:
           name: release-site
+          overwrite: true
           path: release-site
           if-no-files-found: error
       - uses: actions/upload-artifact@v7.0.0
         with:
           name: manifest
+          overwrite: true
           path: dist
           if-no-files-found: error
 
@@ -95,6 +97,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.0
         with:
           name: windows
+          overwrite: true
           path: dist/Senkanthal-Tools-Windows.msi
           if-no-files-found: error
 
@@ -126,6 +129,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.0
         with:
           name: macos
+          overwrite: true
           path: dist/Senkanthal-Tools-macOS.pkg
           if-no-files-found: error
 
@@ -144,6 +148,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.0
         with:
           name: office-release-candidates
+          overwrite: true
           path: candidate
           if-no-files-found: error
 
@@ -208,8 +213,11 @@ jobs:
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: pages-snapshot
+          name: github-pages-${{ github.run_attempt }}
       - uses: actions/deploy-pages@v5.0.1
         id: pages
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
       - name: Verify published payload and channel
         run: |
           set -euo pipefail

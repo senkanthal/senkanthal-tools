@@ -20,6 +20,12 @@ if (mode === 'stage' || mode === 'publish') {
       if (JSON.stringify(first) !== JSON.stringify(second))
         throw new Error(`Paths differ under ${existing}.`);
       for (const entry of await readdir(candidate, { withFileTypes: true })) {
+        // The first staged tree supplies the original corresponding source archive.
+        if (
+          existing === join(versionPath, 'source') &&
+          entry.name === 'senkanthal-tools.zip'
+        )
+          continue;
         const left = join(existing, entry.name);
         const right = join(candidate, entry.name);
         if (entry.isDirectory()) await compareDirectories(left, right);
