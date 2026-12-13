@@ -1,5 +1,6 @@
 {
   "name": "senkanthal-tools",
+  "version": "0.1.0-beta.1",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -17,7 +18,8 @@
     "word:start": "office-addin-debugging start apps/office-addin/manifest.xml desktop --app word --no-debug",
     "word:stop": "office-addin-debugging stop apps/office-addin/manifest.xml",
     "manifest:validate": "office-addin-manifest validate apps/office-addin/manifest.xml",
-    "manifest:production": "node tooling/production-manifest.ts",
+    "manifest:production": "bun tooling/production-manifest.ts",
+    "release:verify-host": "bun tooling/verify-release-host.ts",
     "bench": "bun apps/office-addin/tooling/benchmark.ts",
     "lint": "eslint . --max-warnings=0",
     "lint-staged": "lint-staged",

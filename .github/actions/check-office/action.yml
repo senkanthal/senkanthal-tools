@@ -1,0 +1,24 @@
+name: Check Office add-in
+description: Install dependencies, build the add-in, and run the project and browser checks.
+
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2.2.0
+      with:
+        bun-version-file: .bun-version
+    - uses: actions/setup-node@v7.2.0
+      with:
+        node-version: 26.15.0
+    - run: bun install --frozen-lockfile
+      shell: bash
+      env:
+        HUSKY: '0'
+    - run: bun --bun run check
+      shell: bash
+    - run: bun run manifest:validate
+      shell: bash
+    - run: bunx --no-install playwright install --with-deps chromium
+      shell: bash
+    - run: bun run test:browser
+      shell: bash

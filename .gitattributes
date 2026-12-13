@@ -1,3 +1,4 @@
 .husky/* text eol=lf
 packages/transliteration/assets/tamil/* -text
 packages/transliteration/src/vendor/translit.js -text
+tooling/*.sh text eol=lf

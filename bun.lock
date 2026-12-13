@@ -31,6 +31,7 @@
     },
     "apps/office-addin": {
       "name": "@senkanthal/office-addin",
+      "version": "0.1.0-beta.1",
       "dependencies": {
         "@base-ui/react": "1.9.0",
         "@senkanthal/transliteration": "workspace:*",
@@ -56,6 +57,7 @@
     },
     "packages/transliteration": {
       "name": "@senkanthal/transliteration",
+      "version": "0.1.0-beta.1",
     },
   },
   "packages": {

@@ -1,5 +1,13 @@
 # Verification
 
+## v0.1.0-beta.1 release candidate
+
+The generated manifest passed Microsoft's validator. The HTTPS readiness
+check failed because the add-in was absent from the candidate Senkanthal site
+path. The release manifest, Windows shared-folder installation, Mac package
+installation and Word on the web upload still need native verification. The
+Windows desktop evidence below covers the existing localhost development add-in.
+
 ## Windows desktop Word
 
 Word 16.0.20625.20174 x64 with WebView2 on Windows.

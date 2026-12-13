@@ -41,9 +41,14 @@ export default defineConfig({
       },
     },
     {
-      name: 'lekhani-notices',
+      name: 'license-notices',
       apply: 'build',
       generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'licenses/senkanthal/LICENSE',
+          source: readFileSync(new URL('../../LICENSE', import.meta.url)),
+        });
         for (const file of ['LICENSE', 'NOTICE']) {
           this.emitFile({
             type: 'asset',
@@ -85,6 +90,7 @@ export default defineConfig({
   preview: { host: 'localhost', port: 3000, strictPort: true },
   build: {
     assetsInlineLimit: 0,
+    license: { fileName: 'licenses/dependencies.md' },
     target: 'es2022',
     rolldownOptions: {
       input: {
