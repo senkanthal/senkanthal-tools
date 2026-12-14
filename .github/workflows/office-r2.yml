@@ -96,7 +96,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: senkanthal/senkanthal-dist/.github/workflows/publish.yml@main
+    uses: senkanthal/senkanthal-publish/.github/workflows/publish.yml@main
     with:
       product: office
       version: ${{ needs.build.outputs.version }}
