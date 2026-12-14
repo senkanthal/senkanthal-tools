@@ -13,7 +13,7 @@ on:
         description: Channel to move after verification
         default: none
         type: choice
-        options: [none, beta, prerelease, latest]
+        options: [none, beta, prerelease, stable, latest]
 
 permissions:
   contents: read
@@ -48,7 +48,7 @@ jobs:
             case "$version" in
               *-beta.*) channel=beta ;;
               *-rc.*) channel=prerelease ;;
-              *) channel=latest ;;
+              *) channel=stable ;;
             esac
           elif [[ "$INPUT_CHANNEL" != none ]]; then
             channel="$INPUT_CHANNEL"
@@ -84,6 +84,8 @@ jobs:
           bun --bun run manifest:production "https://dist.senkanthal.org/office/versions/$VERSION"
           bunx --no-install office-addin-manifest validate dist/manifest.xml
           cp dist/manifest.xml INSTALL.md release-site/
+          cp scripts/office/install.ps1 scripts/office/update.ps1 scripts/office/uninstall.ps1 release-site/
+          cp scripts/office/install.sh scripts/office/update.sh scripts/office/uninstall.sh release-site/
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: office-site

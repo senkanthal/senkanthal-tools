@@ -1,60 +1,81 @@
-# Install Senkanthal Tools in Word
+# Install Senkanthal Office in Word
 
-Use the `manifest.xml` from a [published beta](https://github.com/senkanthal/senkanthal-tools/releases).
+These commands use current-user Office developer sideloading. They do not
+require Bun, Node.js, npm, Git, Python, administrator privileges, Homebrew or
+sudo. This is a Microsoft testing/sideloading mechanism, not Microsoft's
+official public production distribution channel; organization policy may
+disable it.
+
+## Quick commands
+
+Windows PowerShell 5.1 or 7+:
+
+```powershell
+irm https://dist.senkanthal.org/office/install.ps1 | iex
+irm https://dist.senkanthal.org/office/update.ps1 | iex
+irm https://dist.senkanthal.org/office/uninstall.ps1 | iex
+```
+
+macOS Intel and Apple Silicon:
+
+```bash
+curl -fsSL https://dist.senkanthal.org/office/install.sh | bash
+curl -fsSL https://dist.senkanthal.org/office/update.sh | bash
+curl -fsSL https://dist.senkanthal.org/office/uninstall.sh | bash
+```
+
+For inspection before execution, download the script first with
+`Invoke-WebRequest` or `curl -fsSLO`, inspect it, then run it locally.
+
+Select a channel or immutable version with `SENKANTHAL_OFFICE_CHANNEL` and
+`SENKANTHAL_OFFICE_VERSION`, or `-Channel` and `-Version` on PowerShell. The
+When run interactively, the script scans the available channels and shows their
+latest versions. Press Enter to select stable/latest; `beta` and `prerelease`
+are available when published. An unavailable stable channel fails instead of
+silently selecting beta.
+
+The installer validates HTTPS downloads, release metadata, SHA-256, safe XML
+parsing, the permanent production GUID and resource origins. Checksums protect
+against corruption in transit but do not authenticate a compromised
+distribution origin. Future releases may add signing and Authenticode.
+
 Word needs internet access to load the add-in and an up-to-date client with
-WordApi 1.3 for document operations. The beta uses Microsoft's testing and
-sideloading paths. A work or school administrator may restrict those paths.
+WordApi 1.3 for document operations. A work or school administrator may
+restrict sideloading.
 [Word API requirements](https://learn.microsoft.com/en-us/javascript/api/requirement-sets/word/word-api-requirement-sets) ·
 [Organization deployment](https://learn.microsoft.com/en-us/office/dev/add-ins/publish/publish)
 
 ## Word on Windows
 
-Use a dedicated network share that you or your IT administrator control. Give
-testers read access and put the release's `manifest.xml` in the share.
+The installer stores the validated production manifest at
+`%LOCALAPPDATA%\Senkanthal\Office\manifest.xml` and registers only the
+production GUID under the current user's Office developer key. It preserves
+the development GUID and unrelated registry values, including `RuntimeLogging`.
+Close Word before installing, updating or uninstalling. The scripts never
+terminate Word and never require administrator privileges.
 
-- To register the dedicated Office catalog using the MSI, close Word and run
-  `msiexec /i Senkanthal-Tools-Windows.msi CATALOGUNC="\\server\share"` in
-  Command Prompt. Supply the real share path explicitly. Opening the MSI
-  without this property stages the manifest under
-  `%LOCALAPPDATA%\Senkanthal Tools for Word` for manual setup.
-- To configure the catalog manually, enter the UNC path under
-  **File → Options → Trust Center → Trust Center Settings →
-  Trusted Add-in Catalogs**. Add the catalog and enable **Show in Menu**.
-
-Reopen Word and activate the add-in under **Home → Add-ins → Advanced →
-Shared Folder → Senkanthal Tools → Add**. Organization policies still apply.
-The MSI does not create a share or copy files onto one.
-[Microsoft's Windows instructions](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/create-a-network-shared-folder-catalog-for-task-pane-and-content-add-ins)
-
-To upgrade, replace the manifest in the dedicated share and run the new MSI,
-if installed. To uninstall the MSI, use **Installed apps**. It removes its
-per-user files and registry entry. Remove the shared manifest if you own the
-share, or ask IT to remove it. If Word still shows a stale ribbon after restart,
-use the [Office cache instructions](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/clear-cache).
-Clearing the cache affects other add-ins too.
+[Microsoft's Windows sideloading instructions](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/create-a-network-shared-folder-catalog-for-task-pane-and-content-add-ins)
 
 ## Word on macOS
 
-If the beta includes **Senkanthal-Tools-macOS.pkg**, quit Word and open the
-package. Install it for your user account. Reopen Word, open a document, and
-select **Senkanthal Tools** under **Home → Add-ins**.
-
-For manual installation, first open Word once and then quit it. In Finder,
-choose **Go → Go to Folder** and enter
-`~/Library/Containers/com.microsoft.Word/Data/Documents`. Create a `wef`
-folder if needed. Copy `manifest.xml` into it with the name
-`senkanthal-tools.xml`. Reopen Word and select the add-in as above.
+The installer places `senkanthal-office.xml` in
+`~/Library/Containers/com.microsoft.Word/Data/Documents/wef/`. Quit Word
+before installing, updating or uninstalling. Reopen Word and select the
+add-in under **Home → Add-ins**. The scripts preserve unrelated manifests and
+support both Intel and Apple Silicon. The documented sideloading mechanism is
+[Microsoft's Mac flow](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/sideload-an-office-add-in-on-mac).
 [Microsoft's Mac instructions](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/sideload-an-office-add-in-on-mac)
 
-To upgrade, quit Word and run the newer package or replace the same
-`senkanthal-tools.xml` file. To uninstall, quit Word, remove only that file
-from `wef`, and reopen Word. This removes the add-in's only installed file.
-If Word still shows the old ribbon, see the cache instructions above.
+Restart Word after an update. Uninstall removes only the Senkanthal manifest;
+do not clear the Office cache automatically because it can affect other add-ins.
 
 ## Word on the web, including Linux
 
-1. Open a document in Word on the web using a current browser. On Linux, try
-   Chrome or Firefox.
+Microsoft Word desktop is not natively available on Linux. On Linux, use Word
+on the web in a current Chrome or Firefox browser where your account permits
+sideloading:
+
+1. Open a document in Word on the web.
 2. Go to **Home → Add-ins → More Settings → Upload My Add-in**.
 3. Select `manifest.xml`, upload it and open the **Senkanthal** ribbon.
 

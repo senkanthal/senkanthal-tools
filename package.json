@@ -1,6 +1,6 @@
 {
   "name": "senkanthal-tools",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -30,7 +30,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.json && tsc -p apps/office-addin/tsconfig.json",
     "test": "run-s test:unit",
-    "test:unit": "bun test apps/office-addin/tests/unit packages/transliteration/tests",
+    "test:unit": "bun test apps/office-addin/tests/unit packages/transliteration/tests tooling/office-installers.test.ts",
     "test:browser": "playwright test",
     "check": "run-s lint format:check typecheck test:unit knip build"
   },
