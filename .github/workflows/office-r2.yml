@@ -101,11 +101,21 @@ jobs:
           REF: ${{ vars.DIST_PUBLISHER_VERSION }}
         shell: bash
         run: '[[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]'
+      - name: Create distribution repository token
+        id: dist-app-token
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.DIST_APP_ID }}
+          private-key: ${{ secrets.DIST_APP_PRIVATE_KEY }}
+          owner: senkanthal
+          repositories: senkanthal-dist
+          permission-contents: read
+          permission-metadata: read
       - uses: actions/checkout@v7.0.1
         with:
           repository: senkanthal/senkanthal-dist
           ref: refs/tags/${{ vars.DIST_PUBLISHER_VERSION }}
-          token: ${{ secrets.DIST_REPO_READ_TOKEN }}
+          token: ${{ steps.dist-app-token.outputs.token }}
           persist-credentials: false
       - uses: actions/download-artifact@v8.0.2
         with:
