@@ -77,6 +77,7 @@ jobs:
         with:
           repository: senkanthal/senkanthal-dist
           ref: refs/tags/${{ vars.DIST_PUBLISHER_VERSION }}
+          token: ${{ secrets.DIST_REPO_READ_TOKEN }}
           persist-credentials: false
       - uses: actions/download-artifact@v8.0.2
         with:
