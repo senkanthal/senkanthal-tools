@@ -1,6 +1,8 @@
 name: Publish Office assets to R2
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       version:
@@ -22,18 +24,45 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      channel: ${{ steps.release.outputs.channel }}
     steps:
+      - name: Resolve release inputs
+        id: release
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$INPUT_VERSION"
+          if [[ "$EVENT_NAME" == release ]]; then version="$RELEASE_TAG"; fi
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(beta|rc)\.[0-9]+)?$ ]]
+          channel=none
+          if [[ "$EVENT_NAME" == release ]]; then
+            case "$version" in
+              *-beta.*) channel=beta ;;
+              *-rc.*) channel=prerelease ;;
+              *) channel=latest ;;
+            esac
+          elif [[ "$INPUT_CHANNEL" != none ]]; then
+            channel="$INPUT_CHANNEL"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
       - name: Validate the release tag
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ steps.release.outputs.version }}
         shell: bash
         run: '[[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(beta|rc)\.[0-9]+)?$ ]]'
       - uses: actions/checkout@v7.0.1
         with:
-          ref: refs/tags/${{ inputs.version }}
+          ref: refs/tags/${{ steps.release.outputs.version }}
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2.2.0
         with:
@@ -41,7 +70,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Build and verify the manifest
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ steps.release.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
@@ -63,7 +92,6 @@ jobs:
 
   publish:
     needs: build
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: office-distribution
@@ -92,8 +120,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          VERSION: ${{ inputs.version }}
-          CHANNEL: ${{ inputs.channel }}
+          VERSION: ${{ needs.build.outputs.version }}
+          CHANNEL: ${{ needs.build.outputs.channel }}
         shell: bash
         run: |
           set -euo pipefail
