@@ -55,29 +55,16 @@ would add infrastructure or credentials with little benefit at this scale.
 
 ## R2 publisher authentication
 
-The `office-r2.yml` workflow uses an organization-owned GitHub App instead of a
-personal access token to read the publisher repository. Create the App under the
-`senkanthal` organization using GitHub's [App creation guide](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/creating-a-github-app), with no webhook requirement, grant Metadata and
-Contents read-only repository permissions, and install it with access restricted
-to `senkanthal-dist` only. The workflow explicitly requests a short-lived token
-for that repository immediately before checking out the exact
-`DIST_PUBLISHER_VERSION` tag; the token is revoked automatically after the job.
+The `office-r2.yml` workflow builds the Office artifact locally and calls the
+organization-owned reusable publisher workflow in `senkanthal-dist`. The
+publishing job requests a short-lived GitHub OIDC token and the distribution
+Worker verifies the repository, source workflow, tag or branch, environment,
+and reusable workflow claims before creating a scoped upload session.
 
-Configure the protected `office-distribution` environment with these variables:
-
-- `DIST_APP_ID`
-- `DIST_PUBLISHER_VERSION`
-- `CLOUDFLARE_ACCOUNT_ID`
-
-Configure these secrets:
-
-- `DIST_APP_PRIVATE_KEY`
-- `R2_ACCESS_KEY_ID`
-- `R2_SECRET_ACCESS_KEY`
-
-To rotate the App key, generate a new key in the organization's GitHub App
-settings, replace `DIST_APP_PRIVATE_KEY`, verify a publish run, then delete the
-old key.
+The protected `office-distribution` environment is retained for approval and
+deployment protection. It does not need R2 access keys or a publisher-repository
+checkout token. The publisher owns the R2 credentials centrally, and source
+repositories never receive them.
 
 ## Roll back
 
