@@ -5,15 +5,25 @@ on:
     types: [published]
   workflow_dispatch:
     inputs:
+      mode:
+        description: Publish a new release or promote an existing version
+        required: true
+        default: publish
+        type: choice
+        options: [publish, promote]
       version:
         description: Existing release tag to publish
-        required: true
+        required: false
         type: string
       channel:
         description: Channel to move after verification
         default: none
         type: choice
         options: [none, beta, prerelease, stable, latest]
+      promote_version:
+        description: Existing immutable version to promote
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -24,6 +34,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch' || inputs.mode != 'promote'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -93,6 +104,7 @@ jobs:
           if-no-files-found: error
 
   publish:
+    if: github.event_name != 'workflow_dispatch' || inputs.mode != 'promote'
     needs: build
     permissions:
       contents: read
@@ -104,4 +116,17 @@ jobs:
       version: ${{ needs.build.outputs.version }}
       channel: ${{ needs.build.outputs.channel }}
       artifact: office-site
+      environment: office-distribution
+
+  promote:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'promote'
+    permissions:
+      contents: read
+      id-token: write
+    uses: senkanthal/senkanthal-publish/.github/workflows/publish.yml@main
+    with:
+      operation: promote
+      product: office
+      version: ${{ inputs.promote_version || inputs.version }}
+      channel: ${{ inputs.channel }}
       environment: office-distribution
