@@ -34,7 +34,6 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'workflow_dispatch' || inputs.mode != 'promote'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -43,6 +42,7 @@ jobs:
     steps:
       - name: Resolve release inputs
         id: release
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'promote'
         env:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_VERSION: ${{ inputs.version }}
@@ -69,19 +69,24 @@ jobs:
       - name: Validate the release tag
         env:
           VERSION: ${{ steps.release.outputs.version }}
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'promote'
         shell: bash
         run: '[[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(beta|rc)\.[0-9]+)?$ ]]'
       - uses: actions/checkout@v7.0.1
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'promote'
         with:
           ref: refs/tags/${{ steps.release.outputs.version }}
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2.2.0
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'promote'
         with:
           bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'promote'
       - name: Build and verify the manifest
         env:
           VERSION: ${{ steps.release.outputs.version }}
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'promote'
         shell: bash
         run: |
           set -euo pipefail
@@ -98,13 +103,13 @@ jobs:
           cp scripts/office/install.ps1 scripts/office/update.ps1 scripts/office/uninstall.ps1 release-site/
           cp scripts/office/install.sh scripts/office/update.sh scripts/office/uninstall.sh release-site/
       - uses: actions/upload-artifact@v7.0.2
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'promote'
         with:
           name: office-site
           path: release-site/
           if-no-files-found: error
 
   publish:
-    if: github.event_name != 'workflow_dispatch' || inputs.mode != 'promote'
     needs: build
     permissions:
       contents: read
@@ -112,21 +117,9 @@ jobs:
       id-token: write
     uses: senkanthal/senkanthal-publish/.github/workflows/publish.yml@main
     with:
+      operation: ${{ inputs.mode == 'promote' && 'promote' || 'publish' }}
       product: office
-      version: ${{ needs.build.outputs.version }}
-      channel: ${{ needs.build.outputs.channel }}
+      version: ${{ inputs.promote_version || needs.build.outputs.version || inputs.version }}
+      channel: ${{ inputs.mode == 'promote' && inputs.channel || needs.build.outputs.channel }}
       artifact: office-site
-      environment: office-distribution
-
-  promote:
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'promote'
-    permissions:
-      contents: read
-      id-token: write
-    uses: senkanthal/senkanthal-publish/.github/workflows/publish.yml@main
-    with:
-      operation: promote
-      product: office
-      version: ${{ inputs.promote_version || inputs.version }}
-      channel: ${{ inputs.channel }}
       environment: office-distribution
