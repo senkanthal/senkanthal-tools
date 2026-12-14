@@ -121,5 +121,6 @@ jobs:
       product: office
       version: ${{ inputs.promote_version || needs.build.outputs.version || inputs.version }}
       channel: ${{ inputs.mode == 'promote' && inputs.channel || needs.build.outputs.channel }}
+      aliases: '["install.ps1","install.sh","update.ps1","update.sh","uninstall.ps1","uninstall.sh"]'
       artifact: office-site
       environment: office-distribution
